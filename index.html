@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Специальное предложение</title>
+    <style>
+        body { 
+            font-family: 'Arial', sans-serif; 
+            background: #fdf2f2; 
+            display: flex; 
+            justify-content: center; 
+            align-items: center; 
+            height: 100vh; 
+            margin: 0; 
+            overflow: hidden; /* Запрещаем прокрутку, чтобы экран не дёргался от беготни кнопки */
+        }
+        
+        .card { 
+            background: white; 
+            padding: 50px; 
+            border-radius: 30px; 
+            box-shadow: 0 15px 35px rgba(0,0,0,0.15); 
+            text-align: center; 
+            width: 450px; 
+            z-index: 1;
+        }
+        
+        h1 { 
+            color: #d63384; 
+            font-size: 28px; 
+            margin-bottom: 25px;
+        }
+        
+        /* Стили для наших медиа-файлов */
+        .main-gif { 
+            width: 100%; 
+            max-width: 250px; 
+            border-radius: 15px; 
+            margin-bottom: 20px; 
+        }
+        
+        .success-gif { 
+            width: 100%; 
+            max-width: 200px; 
+            border-radius: 15px; 
+            margin: 15px 0; 
+            display: none; 
+        }
+
+        /* Контейнер для кнопок, держит баланс по центру */
+        .buttons { 
+            display: flex; 
+            justify-content: center; 
+            align-items: center;
+            margin-top: 30px; 
+            position: relative;
+            height: 60px;
+        }
+        
+        button { 
+            padding: 15px 40px; 
+            border: none; 
+            border-radius: 15px; 
+            cursor: pointer; 
+            font-size: 20px; 
+            font-weight: bold;
+            transition: 0.1s; 
+        }
+        
+        /* Главная кнопка */
+        #yesBtn { 
+            background: #d63384; 
+            color: white; 
+            transform: translateX(-120px); /* Смещаем влево, чтобы пара кнопок смотрелась ровно */
+        }
+        
+        /* Кнопка "Нет" по-прежнему фиксирована относительно экрана */
+        #noBtn { 
+            background: #6c757d; 
+            color: white; 
+            position: fixed; 
+            z-index: 9999; 
+        }
+        
+        /* Секция триумфа */
+        .success-msg { 
+            display: none; 
+            color: #d63384; 
+            font-size: 32px; 
+            font-weight: bold; 
+            margin-bottom: 15px; 
+        }
+
+        /* Блок с анкетой */
+        .questions { 
+            display: none; 
+            margin-top: 20px; 
+            text-align: left; 
+        }
+        
+        p {
+            font-size: 18px;
+            color: #333;
+            margin: 15px 0 5px 0;
+            font-weight: bold;
+        }
+        
+        input { 
+            width: 100%; 
+            padding: 15px; 
+            margin: 5px 0 15px 0; 
+            border: 2px solid #f8d7da; 
+            border-radius: 10px; 
+            box-sizing: border-box; 
+            font-size: 16px;
+        }
+        
+        #sendBtn { 
+            background: #28a745; 
+            color: white; 
+            width: 100%; 
+            margin-top: 20px; 
+        }
+        
+        #sendBtn:hover {
+            background: #218838;
+        }
+    </style>
+</head>
+<body>
+
+<div class="card" id="mainCard">
+    <img src="https://media0.giphy.com/media/v1.Y2lkPTc5MGI3NjExM3ZidXN4OXh6OHR4OXh6OHR4OXh6OHR4OXh6OHR4OXh6OHR4OXh6OCZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/KztT2c4u8mYYUiMKdJ/giphy.gif" alt="Милая гифка" class="main-gif" id="topGif">
+    
+    <div id="greetingSection">
+        <h1>Дашуня, пойдёшь со мной гулять?</h1>
+        <div class="buttons" id="btnContainer">
+            <button id="yesBtn" onclick="showQuestions()">Естественно!</button>
+            <button id="noBtn" onmouseover="moveButton()" onclick="biteMessage()">Нет, вобще нет</button>
+        </div>
+    </div>
+
+    <div class="questions" id="qBlock">
+        <div class="success-msg" id="successText">УРАААААА!!!! 😍🎉✨</div>
+        
+        <img src="https://i.pinimg.com/originals/f2/58/99/f258997a921c7f6c2ebf19ebcd25cfa7.gif">
+        
+        <p>Когда тебе будет не холодно?</p>
+        <input type="text" id="time" placeholder="Например: вторник, 19:00(маты писать нельзя)">
+        
+        <p>Что бы ты хотела: доверить все мне или пойти скучно гулять😒?</p>
+        <input type="text" id="pref" placeholder="Твой ответ...">
+        
+        <button id="sendBtn">Отправить ответ</button>
+    </div>
+</div>
+
+<script>
+    // Твой токен, который мы вытащили из твоей ссылки
+    const TELEGRAM_TOKEN = '8794670206:AAE7lBK6oSqdRZG69qSeTD13p6oio8ge-a8';
+    const TELEGRAM_CHAT_ID = 173960494;
+
+    // Четко позиционируем кнопку "Нет" при старте справа от "Да"
+    function positionNoButton() {
+        const noBtn = document.getElementById('noBtn');
+        const yesBtn = document.getElementById('yesBtn');
+        const yesRect = yesBtn.getBoundingClientRect();
+        
+        noBtn.style.left = (yesRect.right + 20) + 'px';
+        noBtn.style.top = yesRect.top + 'px';
+    }
+
+    // Привязываем расстановку к загрузке и изменению размеров окна
+    window.onload = positionNoButton;
+    window.onresize = positionNoButton;
+
+    // Заставляем кнопку бегать по всему экрану
+    function moveButton() {
+        const btn = document.getElementById('noBtn');
+        const x = Math.random() * (window.innerWidth - 180);
+        const y = Math.random() * (window.innerHeight - 80);
+        
+        btn.style.left = x + 'px';
+        btn.style.top = y + 'px';
+    }
+
+    // Если она умудрилась кликнуть
+    function biteMessage() {
+        alert('Поосторожнее, укушу! 👿');
+        moveButton();
+    }
+
+    // Переход к фазе празднования и заполнению времени
+    function showQuestions() {
+        document.getElementById('greetingSection').style.display = 'none';
+        document.getElementById('topGif').style.display = 'none';
+        document.getElementById('noBtn').style.display = 'none'; // Убираем "Нет" навсегда
+        
+        document.getElementById('qBlock').style.display = 'block';
+        document.getElementById('successText').style.display = 'block';
+    }
+
+    // Финал нашей спецоперации — отправка данных
+    document.getElementById('sendBtn').onclick = function() {
+        const time = document.getElementById('time').value || 'Не указано';
+        const pref = document.getElementById('pref').value || 'Без особых пожеланий';
+        const sendBtn = document.getElementById('sendBtn');
+        
+        const message = `🔔 *Новый расклад! Дашуня согласилась!* 🔔\n\n📅 *Когда не холодно:* ${time}\n🍕 *Куда:* ${pref}`;
+        
+        sendBtn.disabled = true;
+        sendBtn.innerText = 'Отправка...';
+
+        const url = `https://api.telegram.org/bot${TELEGRAM_TOKEN}/sendMessage`;
+
+        fetch(url, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+                chat_id: TELEGRAM_CHAT_ID,
+                text: message,
+                parse_mode: 'Markdown'
+            })
+        })
+        .then(response => {
+            if (response.ok) {
+                alert('Твой ответ доставлен лично в руки! Жди, скоро всё будет. 😉');
+            } else {
+                alert('Что-то пошло не так при отправке... ');
+            }
+        })
+        .catch(error => {
+            console.error('Ошибка:', error);
+            alert('Сбой сети. Проверь интернет.');
+        })
+        .finally(() => {
+            sendBtn.disabled = false;
+            sendBtn.innerText = 'Отправить ответ';
+        });
+    };
+</script>
+
+</body>
+</html>
